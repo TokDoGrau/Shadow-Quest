@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ Shadow Quest RPG</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+  :root {
+    --gold: #f0c040;
+    --dark-gold: #a07820;
+    --blood: #cc2200;
+    --dark: #0a0a0f;
+    --panel: #12121a;
+    --panel2: #1a1a2a;
+    --border: #2a2a3a;
+    --text: #e8d8b0;
+    --cyan: #40d0ff;
+    --green: #40ff80;
+    --purple: #9060ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Crimson Text', serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #title-screen {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, #1a0a2a 0%, #0a0a0f 70%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+  }
+
+  #title-screen h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 30px #f0c04080, 0 0 60px #f0c04040;
+    letter-spacing: 0.1em;
+    animation: titlePulse 2s ease-in-out infinite;
+  }
+
+  @keyframes titlePulse {
+    0%,100% { text-shadow: 0 0 30px #f0c04080, 0 0 60px #f0c04040; }
+    50% { text-shadow: 0 0 50px #f0c040cc, 0 0 100px #f0c04080; }
+  }
+
+  #title-screen p {
+    font-size: 1.2rem; color: #a090c0; margin: 1rem 0 2rem;
+    font-style: italic; letter-spacing: 0.05em;
+  }
+
+  .btn {
+    font-family: 'Cinzel', serif;
+    padding: 0.8rem 2.5rem;
+    font-size: 1.1rem;
+    border: 2px solid var(--gold);
+    background: linear-gradient(135deg, #2a1a0a, #1a0a0a);
+    color: var(--gold);
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.3s;
+    margin: 0.4rem;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn:hover {
+    background: linear-gradient(135deg, #4a2a0a, #3a1a0a);
+    box-shadow: 0 0 20px #f0c04060;
+    transform: scale(1.05);
+  }
+
+  #game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    width: 100%;
+    max-width: 900px;
+  }
+
+  #hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 800px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    gap: 12px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+  }
+
+  .hud-section { display: flex; flex-direction: column; gap: 3px; min-width: 120px; }
+
+  .bar-label { font-size: 0.65rem; color: #907060; letter-spacing: 0.05em; }
+
+  .bar-track {
+    height: 10px; background: #1a1a1a;
+    border: 1px solid #333; border-radius: 2px; overflow: hidden; width: 130px;
+  }
+
+  .bar-fill { height: 100%; transition: width 0.3s; border-radius: 2px; }
+  .hp-fill { background: linear-gradient(90deg, #aa2200, #ff4422); }
+  .mp-fill { background: linear-gradient(90deg, #2244aa, #4488ff); }
+  .xp-fill { background: linear-gradient(90deg, #806000, #f0c040); }
+
+  .hud-mid {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+
+  .hud-mid .phase-txt {
+    font-size: 0.9rem; color: var(--gold); letter-spacing: 0.1em;
+  }
+
+  .hud-mid .score-txt { font-size: 0.7rem; color: #a090c0; }
+
+  .weapon-display {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; color: var(--cyan);
+  }
+
+  .weapon-icon { font-size: 1.2rem; }
+
+  canvas {
+    border: 2px solid var(--border);
+    display: block;
+    image-rendering: pixelated;
+    box-shadow: 0 0 40px #00000080;
+  }
+
+  #controls {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; max-width: 800px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 6px 10px;
+    font-size: 0.65rem; color: #605060; letter-spacing: 0.05em;
+  }
+
+  #message-box {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, #1a1020, #120810);
+    border: 2px solid var(--gold);
+    padding: 2rem 3rem;
+    text-align: center;
+    z-index: 50;
+    display: none;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    box-shadow: 0 0 60px #00000080;
+  }
+
+  #message-box h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.8rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+
+  #message-box p { color: var(--text); margin-bottom: 1.2rem; font-size: 1rem; }
+
+  #inventory-panel {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, #0e0e18, #080810);
+    border: 2px solid var(--border);
+    padding: 1.5rem;
+    z-index: 60;
+    display: none;
+    min-width: 300px;
+    box-shadow: 0 0 60px #00000090;
+  }
+
+  #inventory-panel h3 {
+    font-family: 'Cinzel', serif;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    font-size: 1.1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+  }
+
+  .inv-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 8px; margin: 4px 0;
+    background: #1a1a2a; border: 1px solid #2a2a3a;
+    cursor: pointer; transition: all 0.2s;
+  }
+
+  .inv-item:hover { background: #2a2a3a; border-color: var(--gold); }
+  .inv-item.equipped { border-color: var(--cyan); background: #0a1a2a; }
+
+  .inv-item-icon { font-size: 1.4rem; width: 28px; text-align: center; }
+
+  .inv-item-info { flex: 1; }
+  .inv-item-name { font-family: 'Cinzel', serif; font-size: 0.8rem; color: var(--text); }
+  .inv-item-stat { font-size: 0.7rem; color: #6080a0; }
+
+  #floating-dmg-container { position: fixed; pointer-events: none; inset: 0; z-index: 30; }
+
+  .float-dmg {
+    position: absolute;
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    pointer-events: none;
+    animation: floatUp 1s forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(0.7); }
+  }
+
+  #skill-bar {
+    display: flex; gap: 6px;
+    align-items: center;
+    font-family: 'Cinzel', serif; font-size: 0.65rem;
+  }
+
+  .skill-btn {
+    width: 36px; height: 36px;
+    background: #1a1020;
+    border: 1px solid #3a2a3a;
+    color: var(--text);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .skill-btn:hover { border-color: var(--purple); box-shadow: 0 0 10px #9060ff60; }
+  .skill-btn.on-cooldown { opacity: 0.4; }
+
+  .skill-cooldown-overlay {
+    position: absolute; inset: 0;
+    background: #00000080;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; color: white;
+  }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen">
+  <h1>⚔️ SHADOW QUEST</h1>
+  <p>Uma jornada épica através das trevas</p>
+  <button class="btn" onclick="startGame()">▶ INICIAR JORNADA</button>
+  <button class="btn" onclick="showControls()">🎮 CONTROLES</button>
+  <div id="ctrl-hint" style="display:none;margin-top:1rem;color:#706070;font-size:0.85rem;line-height:1.8rem">
+    WASD / Setas → Mover &nbsp;|&nbsp; J / Z → Atacar &nbsp;|&nbsp; K / X → Magia &nbsp;|&nbsp; I → Inventário &nbsp;|&nbsp; E → Interagir
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-wrapper" style="display:none">
+  <div id="hud">
+    <div class="hud-section">
+      <span class="bar-label">❤️ HP <span id="hp-txt">100/100</span></span>
+      <div class="bar-track"><div class="bar-fill hp-fill" id="hp-bar" style="width:100%"></div></div>
+      <span class="bar-label">💙 MP <span id="mp-txt">50/50</span></span>
+      <div class="bar-track"><div class="bar-fill mp-fill" id="mp-bar" style="width:100%"></div></div>
+    </div>
+    <div class="hud-mid">
+      <span class="phase-txt" id="phase-txt">⚔️ FASE 1 — Floresta das Sombras</span>
+      <span class="score-txt">NÍVEL <span id="level-txt">1</span> &nbsp;|&nbsp; ✨ XP: <span id="xp-txt">0/100</span> &nbsp;|&nbsp; 💀 Mortes: <span id="kill-txt">0</span></span>
+      <div class="bar-track" style="width:200px;margin-top:2px"><div class="bar-fill xp-fill" id="xp-bar" style="width:0%"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+      <div class="weapon-display">
+        <span class="weapon-icon" id="weapon-icon">🗡️</span>
+        <span id="weapon-name">Espada Enferrujada</span>
+        <span style="color:#605060">DMG: <span id="weapon-dmg">5-10</span></span>
+      </div>
+      <div id="skill-bar">
+        <span style="color:#706080">SKILLS:</span>
+        <div class="skill-btn" id="skill0" title="Golpe Forte [K/X]" onclick="useSkill(0)"><span>💥</span></div>
+        <div class="skill-btn" id="skill1" title="Bola de Fogo [U]" onclick="useSkill(1)"><span>🔥</span></div>
+        <div class="skill-btn" id="skill2" title="Cura [H]" onclick="useSkill(2)"><span>💚</span></div>
+        <button class="btn" style="padding:4px 10px;font-size:0.65rem;height:28px" onclick="toggleInventory()">🎒 [I]</button>
+      </div>
+    </div>
+  </div>
+  <canvas id="gameCanvas" width="800" height="480"></canvas>
+  <div id="controls">
+    <span>WASD/SETAS → Mover</span>
+    <span>J/Z → Atacar</span>
+    <span>K/X → Golpe Forte &nbsp; U → Bola de Fogo &nbsp; H → Cura</span>
+    <span>I → Inventário &nbsp; E → Cofre/Porta</span>
+  </div>
+</div>
+
+<!-- MESSAGE BOX -->
+<div id="message-box">
+  <h2 id="msg-title">Título</h2>
+  <p id="msg-body">Mensagem</p>
+  <button class="btn" id="msg-btn" onclick="closeMessage()">Continuar</button>
+</div>
+
+<!-- INVENTORY -->
+<div id="inventory-panel">
+  <h3>🎒 INVENTÁRIO</h3>
+  <div id="inv-list"></div>
+  <div style="margin-top:1rem;text-align:center">
+    <button class="btn" style="padding:6px 16px;font-size:0.75rem" onclick="toggleInventory()">Fechar</button>
+  </div>
+</div>
+
+<div id="floating-dmg-container"></div>
+
+<script>
+// ===================== GAME ENGINE =====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = 800, H = 480;
+const TILE = 32;
+
+// ===================== PLAYER =====================
+const player = {
+  x: 100, y: 240,
+  w: 24, h: 28,
+  vx: 0, vy: 0,
+  speed: 2.8,
+  hp: 100, maxHp: 100,
+  mp: 50, maxMp: 50,
+  atk: 8, def: 2,
+  level: 1, xp: 0, xpNext: 100,
+  kills: 0,
+  dir: 1, // 1=right, -1=left
+  attacking: false, atkTimer: 0, atkDuration: 14,
+  invincible: false, invTimer: 0,
+  animFrame: 0, animTimer: 0,
+  onGround: false,
+  weapons: [],
+  equippedWeapon: 0,
+  gold: 0
+};
+
+// ===================== WEAPONS =====================
+const WEAPONS = [
+  { name: 'Espada Enferrujada', icon: '🗡️', dmgMin: 5, dmgMax: 10, color: '#a0a0b0', range: 36, speed: 1 },
+  { name: 'Espada Longa',       icon: '⚔️',  dmgMin: 10, dmgMax: 18, color: '#c0d0ff', range: 48, speed: 0.9 },
+  { name: 'Machado de Guerra',  icon: '🪓',  dmgMin: 15, dmgMax: 28, color: '#ff8040', range: 40, speed: 0.7 },
+  { name: 'Arco Arcano',        icon: '🏹',  dmgMin: 8,  dmgMax: 22, color: '#80ff80', range: 200, speed: 1.1, ranged: true },
+  { name: 'Cajado Sombrio',     icon: '🔮',  dmgMin: 20, dmgMax: 35, color: '#c080ff', range: 220, speed: 0.8, ranged: true, magic: true },
+];
+
+player.weapons = [0]; // starts with weapon index 0
+player.equippedWeapon = 0;
+
+// ===================== SKILLS =====================
+const SKILLS = [
+  { name: 'Golpe Forte', cost: 0, cooldown: 120, timer: 0, type: 'atk', mult: 2.5 },
+  { name: 'Bola de Fogo', cost: 15, cooldown: 180, timer: 0, type: 'magic' },
+  { name: 'Cura', cost: 20, cooldown: 240, timer: 0, type: 'heal', amount: 30 },
+];
+
+// ===================== ENEMIES =====================
+const ENEMY_TYPES = [
+  { name: 'Goblin',      color: '#40a030', hp: 30,  atk: 5,  xp: 20, gold: 3, speed: 1.8, w: 20, h: 24, icon: '👺', phase: 1 },
+  { name: 'Esqueleto',   color: '#d0d0b0', hp: 50,  atk: 8,  xp: 35, gold: 5, speed: 1.5, w: 20, h: 28, icon: '💀', phase: 1 },
+  { name: 'Troll',       color: '#6080a0', hp: 100, atk: 15, xp: 60, gold: 10, speed: 1.2, w: 30, h: 36, icon: '👹', phase: 2 },
+  { name: 'Vampiro',     color: '#8020a0', hp: 80,  atk: 18, xp: 75, gold: 12, speed: 2.2, w: 22, h: 30, icon: '🧛', phase: 2 },
+  { name: 'Dragão Negro',color: '#202020', hp: 300, atk: 30, xp: 200, gold: 50, speed: 1.0, w: 48, h: 42, icon: '🐉', phase: 3, boss: true },
+  { name: 'Lich',        color: '#4020a0', hp: 250, atk: 25, xp: 180, gold: 45, speed: 1.3, w: 28, h: 36, icon: '☠️', phase: 3, boss: true },
+];
+
+let enemies = [];
+let projectiles = [];
+let particles = [];
+let chests = [];
+let portals = [];
+
+// ===================== PHASES =====================
+const PHASES = [
+  { id: 1, name: 'Floresta das Sombras', bg: ['#0a1208','#1a2a10','#0e1a0a'], ground: '#2a4a20', enemyCount: 5, weaponDrop: 1 },
+  { id: 2, name: 'Cavernas do Inferno',   bg: ['#1a0808','#2a1010','#120a0a'], ground: '#3a1a0a', enemyCount: 7, weaponDrop: 2 },
+  { id: 3, name: 'Fortaleza das Trevas',  bg: ['#080818','#0e0e28','#060612'], ground: '#1a1a2a', enemyCount: 9, weaponDrop: 3 },
+];
+
+let currentPhase = 0;
+let phaseEnemiesLeft = 0;
+let gameRunning = false;
+let gamePaused = false;
+let inventoryOpen = false;
+
+// ===================== MAP/PLATFORMS =====================
+let platforms = [];
+let decorations = [];
+
+function buildPhaseMap(phaseIdx) {
+  platforms = [];
+  decorations = [];
+  chests = [];
+  portals = [];
+  enemies = [];
+  projectiles = [];
+  particles = [];
+
+  const p = PHASES[phaseIdx];
+
+  // Ground
+  platforms.push({ x: 0, y: H - 40, w: W, h: 40, ground: true });
+
+  // Floating platforms
+  const platDefs = [
+    [120, 340, 100], [280, 290, 90], [440, 320, 110],
+    [600, 260, 80],  [150, 200, 90], [380, 180, 100],
+    [560, 380, 80],  [700, 310, 80], [50, 260, 70],
+    [680, 180, 90],
+  ];
+  for (const [x, y, w] of platDefs) {
+    platforms.push({ x, y, w, h: 14 });
+  }
+
+  // Chests (2-3 per phase)
+  const chestPositions = [[200, H - 60], [500, 250], [680, 290]];
+  for (const [cx, cy] of chestPositions) {
+    chests.push({ x: cx, y: cy, w: 24, h: 20, opened: false, reward: phaseIdx });
+  }
+
+  // Portal at end
+  portals.push({ x: 730, y: H - 80, w: 30, h: 50, active: false });
+
+  // Spawn enemies
+  spawnEnemies(phaseIdx);
+}
+
+function spawnEnemies(phaseIdx) {
+  const p = PHASES[phaseIdx];
+  const phase = p.id;
+  const eligible = ENEMY_TYPES.filter(e => e.phase <= phase);
+  phaseEnemiesLeft = p.enemyCount;
+
+  for (let i = 0; i < p.enemyCount; i++) {
+    const t = eligible[Math.floor(Math.random() * eligible.length)];
+    const side = Math.random() > 0.5 ? 1 : -1;
+    const ex = side === 1 ? Math.random() * 300 + 450 : Math.random() * 100 + 50;
+    enemies.push({
+      ...JSON.parse(JSON.stringify(t)),
+      maxHp: t.hp,
+      x: ex, y: H - 40 - t.h,
+      vx: 0, vy: 0,
+      dir: side === 1 ? -1 : 1,
+      onGround: true,
+      animFrame: 0, animTimer: 0,
+      atkTimer: 0, state: 'patrol',
+      alertTimer: 0,
+      id: Math.random()
+    });
+  }
+}
+
+// ===================== INPUT =====================
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === 'i' || e.key === 'I') toggleInventory();
+  if (e.key === 'e' || e.key === 'E') tryInteract();
+  if ((e.key === 'j' || e.key === 'z' || e.key === 'Z') && !player.attacking) startAttack(false);
+  if ((e.key === 'k' || e.key === 'x' || e.key === 'X') && !player.attacking) useSkill(0);
+  if (e.key === 'u' || e.key === 'U') useSkill(1);
+  if (e.key === 'h' || e.key === 'H') useSkill(2);
+  if (e.key === ' ') { e.preventDefault(); doJump(); }
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') doJump();
+});
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+function doJump() {
+  if (player.onGround) { player.vy = -9; player.onGround = false; }
+}
+
+function startAttack(isSkill, mult = 1) {
+  if (player.attacking) return;
+  player.attacking = true;
+  player.atkTimer = player.atkDuration;
+
+  const w = WEAPONS[player.weapons[player.equippedWeapon]];
+  const dmg = Math.floor((w.dmgMin + Math.random() * (w.dmgMax - w.dmgMin)) * mult + player.atk);
+
+  if (w.ranged) {
+    fireProjectile(dmg, w.magic);
+  } else {
+    meleeHit(dmg);
+  }
+}
+
+function fireProjectile(dmg, magic) {
+  const w = WEAPONS[player.weapons[player.equippedWeapon]];
+  projectiles.push({
+    x: player.x + player.w / 2, y: player.y + player.h / 2,
+    vx: player.dir * 8, vy: 0,
+    dmg, magic,
+    color: w.color,
+    life: 80, r: 6,
+    fromPlayer: true
+  });
+}
+
+function meleeHit(dmg) {
+  const w = WEAPONS[player.weapons[player.equippedWeapon]];
+  const range = w.range;
+  for (const e of enemies) {
+    const ex = e.x + e.w / 2;
+    const ey = e.y + e.h / 2;
+    const px = player.x + (player.dir === 1 ? player.w : 0);
+    const py = player.y + player.h / 2;
+    const dist = Math.abs(ex - px);
+    const vertOk = Math.abs(ey - py) < 40;
+    if (dist < range && vertOk && player.dir * (ex - px) >= -10) {
+      damageEnemy(e, dmg);
+    }
+  }
+}
+
+// ===================== SKILLS =====================
+function useSkill(idx) {
+  const s = SKILLS[idx];
+  if (s.timer > 0) return;
+  if (player.mp < s.cost) { showFloating('Sem MP!', player.x, player.y - 20, '#ff8040'); return; }
+  player.mp = Math.max(0, player.mp - s.cost);
+  s.timer = s.cooldown;
+  updateHUD();
+
+  if (s.type === 'atk') {
+    startAttack(true, s.mult);
+  } else if (s.type === 'magic') {
+    // Fire multiple projectiles
+    for (let a = -1; a <= 1; a++) {
+      projectiles.push({
+        x: player.x + player.w / 2, y: player.y + player.h / 2,
+        vx: player.dir * 7 + a * 0.5, vy: a * 2,
+        dmg: Math.floor(25 + Math.random() * 20), magic: true,
+        color: '#ff6020', life: 90, r: 9, fromPlayer: true
+      });
+    }
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#ff6020', 15);
+  } else if (s.type === 'heal') {
+    const amount = Math.min(s.amount, player.maxHp - player.hp);
+    player.hp += amount;
+    showFloating('+' + amount + ' HP', player.x, player.y - 20, '#40ff80');
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#40ff80', 12);
+    updateHUD();
+  }
+
+  updateSkillCooldowns();
+}
+
+function updateSkillCooldowns() {
+  for (let i = 0; i < SKILLS.length; i++) {
+    const btn = document.getElementById('skill' + i);
+    if (SKILLS[i].timer > 0) btn.classList.add('on-cooldown');
+    else btn.classList.remove('on-cooldown');
+  }
+}
+
+// ===================== INTERACTIONS =====================
+function tryInteract() {
+  // Chests
+  for (const c of chests) {
+    if (!c.opened && Math.abs(player.x - c.x) < 40 && Math.abs(player.y - c.y) < 40) {
+      openChest(c);
+      return;
+    }
+  }
+  // Portal
+  for (const p of portals) {
+    if (p.active && Math.abs(player.x - p.x) < 40 && Math.abs(player.y - p.y) < 50) {
+      nextPhase();
+      return;
+    }
+  }
+}
+
+function openChest(c) {
+  c.opened = true;
+  const wIdx = PHASES[c.reward].weaponDrop;
+  if (!player.weapons.includes(wIdx)) {
+    player.weapons.push(wIdx);
+    const w = WEAPONS[wIdx];
+    showMessage('⚔️ Arma Encontrada!', `Você encontrou: ${w.icon} ${w.name}!\nDano: ${w.dmgMin}-${w.dmgMax}`, () => {});
+    spawnParticles(c.x + 12, c.y, '#f0c040', 20);
+  } else {
+    const goldAmt = 10 + Math.floor(Math.random() * 20);
+    player.gold += goldAmt;
+    showFloating('+' + goldAmt + ' 💰', c.x, c.y - 10, '#f0c040');
+  }
+}
+
+// ===================== DAMAGE =====================
+function damageEnemy(e, dmg) {
+  const reduced = Math.max(1, dmg - Math.floor(Math.random() * 3));
+  e.hp -= reduced;
+  showFloating('-' + reduced, e.x + e.w / 2, e.y - 5, '#ff4040');
+  spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#ff3020', 5);
+
+  if (e.hp <= 0) {
+    killEnemy(e);
+  }
+}
+
+function killEnemy(e) {
+  player.xp += e.xp;
+  player.gold += e.gold;
+  player.kills++;
+  showFloating('+' + e.xp + ' XP', e.x, e.y - 10, '#f0c040');
+  spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#f0c040', 12);
+
+  const idx = enemies.indexOf(e);
+  if (idx >= 0) enemies.splice(idx, 1);
+
+  checkLevelUp();
+  updateHUD();
+
+  // Check if all dead → activate portal
+  if (enemies.length === 0) {
+    portals[0].active = true;
+    showFloating('🌀 Portal Aberto!', W / 2 - 60, H / 2, '#c080ff');
+  }
+}
+
+function damagePlayer(dmg) {
+  if (player.invincible) return;
+  const reduced = Math.max(1, dmg - player.def);
+  player.hp = Math.max(0, player.hp - reduced);
+  showFloating('-' + reduced, player.x, player.y - 10, '#ff2020');
+  player.invincible = true;
+  player.invTimer = 60;
+  updateHUD();
+
+  if (player.hp <= 0) gameOver();
+}
+
+function checkLevelUp() {
+  if (player.xp >= player.xpNext) {
+    player.xp -= player.xpNext;
+    player.level++;
+    player.xpNext = Math.floor(player.xpNext * 1.6);
+    player.maxHp += 15; player.hp = player.maxHp;
+    player.maxMp += 8; player.mp = player.maxMp;
+    player.atk += 3; player.def += 1;
+    showMessage('⬆️ NÍVEL UP!', `Você chegou ao Nível ${player.level}!\n+15 HP | +8 MP | +3 ATK | +1 DEF`, () => {});
+    spawnParticles(player.x + player.w / 2, player.y, '#f0c040', 30);
+    updateHUD();
+  }
+}
+
+// ===================== PHYSICS =====================
+const GRAVITY = 0.45;
+
+function updatePhysics(obj) {
+  obj.vy += GRAVITY;
+  if (obj.vy > 14) obj.vy = 14;
+  obj.x += obj.vx;
+  obj.y += obj.vy;
+
+  obj.onGround = false;
+  for (const p of platforms) {
+    if (obj.x + obj.w > p.x && obj.x < p.x + p.w) {
+      if (obj.y + obj.h > p.y && obj.y + obj.h < p.y + p.h + 12 && obj.vy >= 0) {
+        obj.y = p.y - obj.h;
+        obj.vy = 0;
+        obj.onGround = true;
+      }
+    }
+  }
+
+  // Boundaries
+  if (obj.x < 0) obj.x = 0;
+  if (obj.x + obj.w > W) obj.x = W - obj.w;
+  if (obj.y > H) obj.y = H - obj.h;
+}
+
+// ===================== ENEMY AI =====================
+function updateEnemies() {
+  for (const e of enemies) {
+    e.animTimer++;
+    if (e.animTimer > 12) { e.animTimer = 0; e.animFrame = 1 - e.animFrame; }
+
+    const dx = player.x - e.x;
+    const dy = player.y - e.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    // State machine
+    if (dist < 200) {
+      e.state = 'chase';
+      e.alertTimer = 120;
+    } else if (e.alertTimer > 0) {
+      e.alertTimer--;
+      if (e.alertTimer === 0) e.state = 'patrol';
+    }
+
+    if (e.state === 'chase') {
+      e.dir = dx > 0 ? 1 : -1;
+      e.vx = e.dir * e.speed;
+
+      // Jump if blocked
+      if (e.onGround && Math.abs(dy) > 40 && dy < 0) {
+        e.vy = -7;
+        e.onGround = false;
+      }
+
+      // Attack
+      if (dist < 35 && e.atkTimer <= 0) {
+        damagePlayer(e.atk);
+        e.atkTimer = 80;
+      }
+    } else {
+      // Patrol
+      e.vx = e.dir * e.speed * 0.4;
+      if (e.x <= 10 || e.x >= W - 30) e.dir *= -1;
+    }
+
+    if (e.atkTimer > 0) e.atkTimer--;
+
+    // Boss special: ranged attack
+    if (e.boss && dist < 350 && e.atkTimer === 40) {
+      projectiles.push({
+        x: e.x + e.w / 2, y: e.y + e.h / 2,
+        vx: (dx / dist) * 5, vy: (dy / dist) * 5,
+        dmg: e.atk, color: '#ff2020',
+        life: 100, r: 7, fromPlayer: false
+      });
+    }
+
+    updatePhysics(e);
+  }
+}
+
+// ===================== PROJECTILES =====================
+function updateProjectiles() {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.life--;
+
+    if (p.fromPlayer) {
+      for (const e of enemies) {
+        if (p.x > e.x && p.x < e.x + e.w && p.y > e.y && p.y < e.y + e.h) {
+          damageEnemy(e, p.dmg);
+          spawnParticles(p.x, p.y, p.color, 8);
+          p.life = 0;
+          break;
+        }
+      }
+    } else {
+      if (p.x > player.x && p.x < player.x + player.w && p.y > player.y && p.y < player.y + player.h) {
+        damagePlayer(p.dmg);
+        p.life = 0;
+      }
+    }
+
+    // Hit platform
+    for (const plat of platforms) {
+      if (p.x > plat.x && p.x < plat.x + plat.w && p.y > plat.y && p.y < plat.y + plat.h) {
+        spawnParticles(p.x, p.y, p.color, 5);
+        p.life = 0;
+      }
+    }
+
+    if (p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+      projectiles.splice(i, 1);
+    }
+  }
+}
+
+// ===================== PARTICLES =====================
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 4,
+      vy: (Math.random() - 0.5) * 4 - 2,
+      life: 30 + Math.random() * 20,
+      maxLife: 50,
+      color, r: 2 + Math.random() * 3
+    });
+  }
+}
+
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.1;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+// ===================== PLAYER UPDATE =====================
+function updatePlayer() {
+  // Move
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) { player.vx = -player.speed; player.dir = -1; }
+  else if (keys['ArrowRight'] || keys['d'] || keys['D']) { player.vx = player.speed; player.dir = 1; }
+  else player.vx = 0;
+
+  if (player.attacking) {
+    player.atkTimer--;
+    if (player.atkTimer <= 0) player.attacking = false;
+  }
+
+  if (player.invincible) {
+    player.invTimer--;
+    if (player.invTimer <= 0) player.invincible = false;
+  }
+
+  // MP regen
+  if (player.mp < player.maxMp) {
+    player.mp = Math.min(player.maxMp, player.mp + 0.03);
+  }
+
+  // Skill cooldowns
+  for (const s of SKILLS) {
+    if (s.timer > 0) { s.timer--; }
+  }
+  updateSkillCooldowns();
+
+  player.animTimer++;
+  if (player.animTimer > 10) { player.animTimer = 0; player.animFrame = 1 - player.animFrame; }
+
+  updatePhysics(player);
+  updateHUD();
+}
+
+// ===================== HUD =====================
+function updateHUD() {
+  document.getElementById('hp-bar').style.width = (player.hp / player.maxHp * 100) + '%';
+  document.getElementById('mp-bar').style.width = (player.mp / player.maxMp * 100) + '%';
+  document.getElementById('xp-bar').style.width = (player.xp / player.xpNext * 100) + '%';
+  document.getElementById('hp-txt').textContent = Math.floor(player.hp) + '/' + player.maxHp;
+  document.getElementById('mp-txt').textContent = Math.floor(player.mp) + '/' + player.maxMp;
+  document.getElementById('xp-txt').textContent = Math.floor(player.xp) + '/' + player.xpNext;
+  document.getElementById('level-txt').textContent = player.level;
+  document.getElementById('kill-txt').textContent = player.kills;
+
+  const w = WEAPONS[player.weapons[player.equippedWeapon]];
+  document.getElementById('weapon-icon').textContent = w.icon;
+  document.getElementById('weapon-name').textContent = w.name;
+  document.getElementById('weapon-dmg').textContent = w.dmgMin + '-' + w.dmgMax;
+  document.getElementById('phase-txt').textContent = `⚔️ FASE ${PHASES[currentPhase].id} — ${PHASES[currentPhase].name}`;
+}
+
+// ===================== RENDER =====================
+function render() {
+  const phase = PHASES[currentPhase];
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, phase.bg[0]);
+  grad.addColorStop(0.5, phase.bg[1]);
+  grad.addColorStop(1, phase.bg[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars / bg details
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  for (let i = 0; i < 40; i++) {
+    const sx = (i * 197 + currentPhase * 33) % W;
+    const sy = (i * 83 + currentPhase * 17) % (H * 0.6);
+    ctx.fillRect(sx, sy, 1, 1);
+  }
+
+  // Platforms
+  for (const p of platforms) {
+    ctx.fillStyle = phase.ground;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    if (!p.ground) {
+      ctx.fillStyle = '#40200a';
+      ctx.fillRect(p.x, p.y, p.w, 4);
+    }
+  }
+
+  // Chests
+  for (const c of chests) {
+    ctx.save();
+    ctx.font = '20px serif';
+    ctx.globalAlpha = c.opened ? 0.35 : 1;
+    ctx.fillText(c.opened ? '📦' : '📦', c.x, c.y + 20);
+    if (!c.opened) {
+      ctx.fillStyle = '#f0c040';
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(c.x, c.y + 18, 24, 2);
+    }
+    ctx.restore();
+  }
+
+  // Portal
+  for (const p of portals) {
+    if (p.active) {
+      const t = Date.now() / 400;
+      ctx.save();
+      for (let i = 3; i > 0; i--) {
+        ctx.fillStyle = `rgba(${120 + i * 20}, ${40 + i * 10}, ${200 + i * 10}, ${0.15 * i})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x + p.w / 2, p.y + p.h / 2, p.w / 2 + i * 4 + Math.sin(t + i) * 3, p.h / 2 + i * 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.font = '28px serif';
+      ctx.fillText('🌀', p.x, p.y + 34 + Math.sin(t) * 3);
+      ctx.restore();
+    }
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Enemies
+  for (const e of enemies) {
+    ctx.save();
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(e.x + e.w / 2, e.y + e.h + 2, e.w / 2, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    const bob = e.animFrame === 1 ? 1 : 0;
+    ctx.font = `${e.w + 4}px serif`;
+    ctx.scale(e.dir, 1);
+    const ex = e.dir === 1 ? e.x : -(e.x + e.w + 4);
+    ctx.fillText(e.icon, ex, e.y + e.h - 2 + bob);
+    ctx.restore();
+
+    // HP bar
+    const bw = e.w + 8;
+    ctx.fillStyle = '#300000';
+    ctx.fillRect(e.x - 4, e.y - 8, bw, 5);
+    ctx.fillStyle = e.boss ? '#ff8000' : '#cc2200';
+    ctx.fillRect(e.x - 4, e.y - 8, bw * (e.hp / e.maxHp), 5);
+
+    // Boss name
+    if (e.boss) {
+      ctx.fillStyle = '#ff8000';
+      ctx.font = 'bold 9px "Cinzel", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(e.name.toUpperCase(), e.x + e.w / 2, e.y - 11);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  // Projectiles
+  for (const p of projectiles) {
+    ctx.save();
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Player
+  ctx.save();
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(player.x + player.w / 2, player.y + player.h + 2, player.w / 2, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (player.invincible && Math.floor(Date.now() / 80) % 2 === 0) {
+    ctx.globalAlpha = 0.4;
+  }
+
+  // Player sprite
+  ctx.scale(player.dir, 1);
+  const px = player.dir === 1 ? player.x : -(player.x + player.w + 2);
+  ctx.font = '26px serif';
+  ctx.fillText('🧙', px, player.y + player.h - 2 + (player.animFrame === 1 ? 1 : 0));
+
+  // Attack effect
+  if (player.attacking) {
+    ctx.restore();
+    ctx.save();
+    const w = WEAPONS[player.weapons[player.equippedWeapon]];
+    ctx.strokeStyle = w.color;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = w.color;
+    ctx.shadowBlur = 12;
+    const ax = player.x + (player.dir === 1 ? player.w : -w.range);
+    ctx.strokeRect(ax, player.y, w.range, player.h);
+    const progress = 1 - player.atkTimer / player.atkDuration;
+    ctx.globalAlpha = 1 - progress;
+    ctx.fillStyle = w.color;
+    ctx.fillRect(ax, player.y, w.range, player.h);
+  }
+  ctx.restore();
+}
+
+// ===================== GAME LOOP =====================
+let lastTime = 0;
+function gameLoop(ts) {
+  if (!gameRunning || gamePaused) return;
+  requestAnimationFrame(gameLoop);
+
+  updatePlayer();
+  updateEnemies();
+  updateProjectiles();
+  updateParticles();
+  render();
+
+  // Portal proximity hint
+  const port = portals[0];
+  if (port && port.active && Math.abs(player.x - port.x) < 60 && Math.abs(player.y - port.y) < 60) {
+    ctx.fillStyle = '#c080ff';
+    ctx.font = '11px "Cinzel", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('[E] Entrar no Portal', W / 2, 30);
+    ctx.textAlign = 'left';
+  }
+}
+
+// ===================== PHASE TRANSITIONS =====================
+function nextPhase() {
+  currentPhase++;
+  if (currentPhase >= PHASES.length) {
+    victory();
+    return;
+  }
+  buildPhaseMap(currentPhase);
+  player.x = 100; player.y = H - 100;
+  player.hp = Math.min(player.maxHp, player.hp + 30);
+  updateHUD();
+  showMessage(`🌀 FASE ${PHASES[currentPhase].id}`, `${PHASES[currentPhase].name}\nPrepare-se para batalhar!`, () => {});
+}
+
+// ===================== MESSAGES =====================
+function showMessage(title, body, cb) {
+  gamePaused = true;
+  document.getElementById('msg-title').textContent = title;
+  document.getElementById('msg-body').innerHTML = body.replace(/\n/g, '<br>');
+  document.getElementById('message-box').style.display = 'block';
+  window._msgCb = cb;
+}
+
+function closeMessage() {
+  document.getElementById('message-box').style.display = 'none';
+  gamePaused = false;
+  if (window._msgCb) window._msgCb();
+  requestAnimationFrame(gameLoop);
+}
+
+function gameOver() {
+  gameRunning = false;
+  document.getElementById('message-box').style.display = 'block';
+  document.getElementById('msg-title').textContent = '💀 VOCÊ MORREU';
+  document.getElementById('msg-body').innerHTML = `Nível ${player.level} | ${player.kills} inimigos eliminados<br>Fase ${PHASES[currentPhase].id}: ${PHASES[currentPhase].name}`;
+  document.getElementById('msg-btn').textContent = '↺ Tentar Novamente';
+  document.getElementById('msg-btn').onclick = () => { location.reload(); };
+  document.getElementById('message-box').style.display = 'block';
+}
+
+function victory() {
+  gameRunning = false;
+  document.getElementById('msg-title').textContent = '🏆 VITÓRIA ÉPICA!';
+  document.getElementById('msg-body').innerHTML = `Você completou Shadow Quest!<br>Nível ${player.level} | ${player.kills} inimigos eliminados<br>💰 Ouro: ${player.gold}`;
+  document.getElementById('msg-btn').textContent = '🎮 Jogar Novamente';
+  document.getElementById('msg-btn').onclick = () => { location.reload(); };
+  document.getElementById('message-box').style.display = 'block';
+}
+
+// ===================== FLOATING DAMAGE =====================
+function showFloating(text, x, y, color) {
+  const el = document.createElement('div');
+  el.className = 'float-dmg';
+  el.textContent = text;
+  el.style.color = color;
+  // Map canvas position to screen
+  const rect = canvas.getBoundingClientRect();
+  el.style.left = (rect.left + x * rect.width / W) + 'px';
+  el.style.top = (rect.top + y * rect.height / H) + 'px';
+  document.getElementById('floating-dmg-container').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+// ===================== INVENTORY =====================
+function toggleInventory() {
+  const panel = document.getElementById('inventory-panel');
+  inventoryOpen = !inventoryOpen;
+  if (inventoryOpen) {
+    gamePaused = true;
+    renderInventory();
+    panel.style.display = 'block';
+  } else {
+    gamePaused = false;
+    panel.style.display = 'none';
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+function renderInventory() {
+  const list = document.getElementById('inv-list');
+  list.innerHTML = '';
+  for (let i = 0; i < player.weapons.length; i++) {
+    const w = WEAPONS[player.weapons[i]];
+    const div = document.createElement('div');
+    div.className = 'inv-item' + (i === player.equippedWeapon ? ' equipped' : '');
+    div.innerHTML = `<div class="inv-item-icon">${w.icon}</div>
+      <div class="inv-item-info">
+        <div class="inv-item-name">${w.name}${i === player.equippedWeapon ? ' ✓' : ''}</div>
+        <div class="inv-item-stat">DMG: ${w.dmgMin}-${w.dmgMax} | Alcance: ${w.range}${w.ranged ? ' | 🏹 Ranged' : ''}${w.magic ? ' | 🔮 Mágica' : ''}</div>
+      </div>`;
+    div.onclick = () => { player.equippedWeapon = i; renderInventory(); updateHUD(); };
+    list.appendChild(div);
+  }
+
+  // Gold display
+  const gold = document.createElement('div');
+  gold.style.cssText = 'margin-top:12px;color:#f0c040;font-family:Cinzel,serif;font-size:0.8rem;';
+  gold.textContent = `💰 Ouro: ${player.gold}`;
+  list.appendChild(gold);
+}
+
+// ===================== INIT =====================
+function startGame() {
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('game-wrapper').style.display = 'flex';
+  buildPhaseMap(0);
+  updateHUD();
+  gameRunning = true;
+
+  showMessage('⚔️ Shadow Quest', 'Use WASD para mover, ESPAÇO/W para pular.\nJ/Z para atacar, K/X para Golpe Forte.\nDerrote todos os inimigos para abrir o portal!\n[E] para abrir baús e portais.', () => {
+    requestAnimationFrame(gameLoop);
+  });
+}
+
+function showControls() {
+  const hint = document.getElementById('ctrl-hint');
+  hint.style.display = hint.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>
